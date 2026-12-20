@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14161a">
+<meta name="description" content="Annotate Tarkov maps with the places you need to go.">
+<title>Tarkov Marker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- ÉCRAN 1 : liste des cartes -->
+<section id="home" class="screen active">
+  <header class="bar">
+    <h1>Tarkov Marker</h1>
+    <button id="btnMenu" class="icon-btn" aria-label="Menu">⋮</button>
+  </header>
+  <p class="hint">Pick a map, then circle or annotate the places you need to go.</p>
+  <div id="mapGrid" class="grid"></div>
+  <footer class="credits">
+    Maps: <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a>
+    (SVG by Shebuka, <a href="https://github.com/the-hideout/tarkov-dev-svg-maps/" target="_blank" rel="noopener">tarkov-dev-svg-maps</a>),
+    extract and quest positions: tarkov.dev.
+    Unofficial app, not affiliated with Battlestate Games.
+  </footer>
+</section>
+
+<!-- ÉCRAN 2 : carte -->
+<section id="mapScreen" class="screen">
+  <header class="bar">
+    <button id="btnBack" class="icon-btn" aria-label="Back">←</button>
+    <h1 id="mapTitle">Map</h1>
+    <button id="btnList" class="icon-btn" aria-label="Marker list">☰</button>
+    <button id="btnMapMenu" class="icon-btn" aria-label="Map options">⋮</button>
+  </header>
+  <div id="viewport">
+    <div id="stage">
+      <img id="mapImg" alt="" draggable="false">
+      <svg id="qzones" xmlns="http://www.w3.org/2000/svg"></svg>
+      <svg id="ink" xmlns="http://www.w3.org/2000/svg"></svg>
+      <svg id="route" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="markers"></div>
+    </div>
+    <div id="loading" class="overlay-msg hidden"></div>
+    <button id="qtab" class="qtab" aria-label="My quests"><span>QUESTS</span><em id="qtabCount"></em></button>
+  </div>
+  <div class="toolbar">
+    <button class="tool" data-mode="view" title="Move the map"><b>✋</b>View</button>
+    <button class="tool" data-mode="draw" title="Freehand drawing"><b>✏️</b>Draw</button>
+    <button class="tool" data-mode="text" title="Write a text"><b>T</b>Text</button>
+    <button class="tool" data-mode="pin" title="Place a marker"><b>📍</b>Pin</button>
+    <button class="tool" data-mode="erase" title="Erase"><b>🧽</b>Eraser</button>
+    <button class="tool" id="btnExtracts" title="Show PMC extracts"><b>🚪</b>Extracts</button>
+    <button class="tool" id="btnColor" title="Color"><b><span class="sw"></span></b>Color</button>
+    <button class="tool" id="btnUndo" title="Undo last drawing/text"><b>↶</b>Undo</button>
+    <button class="tool" id="btnFit" title="Fit map"><b>⤢</b>Fit</button>
+  </div>
+
+  <!-- panneau quêtes (onglet de gauche) -->
+  <aside id="qpanel" class="panel left">
+    <div class="panel-head">
+      <strong>My quests</strong>
+      <label class="qshow"><input type="checkbox" id="qShow"> On map</label>
+      <label class="qshow qnames"><input type="checkbox" id="qNames"> Names</label>
+      <button id="btnCloseQ" class="icon-btn" aria-label="Close">✕</button>
+    </div>
+    <div class="qbody">
+      <div id="qActive"></div>
+      <div class="qadd">
+        <input id="qSearch" type="search" placeholder="Add a quest (search by name)…" autocomplete="off">
+        <ul id="qResults"></ul>
+      </div>
+    </div>
+  </aside>
+
+  <!-- panneau liste -->
+  <aside id="panel" class="panel">
+    <div class="panel-head">
+      <strong>Markers</strong>
+      <button id="btnClosePanel" class="icon-btn" aria-label="Close">✕</button>
+    </div>
+    <ol id="markerList"></ol>
+    <p id="emptyList" class="hint">No markers on this map.</p>
+  </aside>
+</section>
+
+<!-- Dialogue repère -->
+<dialog id="dlgMarker">
+  <form method="dialog" id="formMarker">
+    <h2 id="dlgTitle">New marker</h2>
+    <label>Name
+      <input id="fLabel" maxlength="60" placeholder="e.g. Bunker marker, Dorm 314 key…">
+    </label>
+    <div class="types" id="fTypes"></div>
+    <label>Note
+      <textarea id="fNote" rows="2" maxlength="300" placeholder="Details (optional)"></textarea>
+    </label>
+    <label class="check"><input type="checkbox" id="fDone"> Done</label>
+    <div class="actions">
+      <button type="button" id="btnDelete" class="danger">Delete</button>
+      <span class="spacer"></span>
+      <button type="button" id="btnCancel">Cancel</button>
+      <button type="submit" id="btnSave" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Dialogue texte -->
+<dialog id="dlgText">
+  <form method="dialog" id="formText">
+    <h2>Text on map</h2>
+    <textarea id="tValue" rows="2" maxlength="120" placeholder="e.g. Key here, go to 2nd floor…"></textarea>
+    <div class="actions">
+      <button type="button" id="btnTDelete" class="danger">Delete</button>
+      <span class="spacer"></span>
+      <button type="button" id="btnTCancel">Cancel</button>
+      <button type="submit" class="primary">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Dialogue objectif de quête -->
+<dialog id="dlgQuest">
+  <form method="dialog">
+    <h2 id="qdTitle"></h2>
+    <p id="qdMeta" class="hint" style="margin:0 0 8px"></p>
+    <p id="qdDesc"></p>
+    <label class="check"><input type="checkbox" id="qdDone"> Objective done</label>
+    <div class="actions">
+      <a id="qdWiki" target="_blank" rel="noopener">Wiki</a>
+      <span class="spacer"></span>
+      <button type="submit" class="primary">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Menu générique -->
+<dialog id="dlgMenu">
+  <div id="menuItems" class="menu"></div>
+</dialog>
+
+<input type="file" id="fileImage" accept="image/*" hidden>
+<input type="file" id="fileJson" accept="application/json,.json" hidden>
+<div id="toast" class="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
