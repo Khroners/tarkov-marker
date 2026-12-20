@@ -38,10 +38,18 @@ let EXTRACTS = {};             // positions des extractions PMC (fichier extract
 fetch('extracts.json').then(r => r.json()).then(d => { EXTRACTS = d.maps || {}; if (cur) renderMarkers(); syncToolbar(); }).catch(() => {});
 /* Quêtes : données tarkov.dev (quests.json) + état local */
 const LS_QUESTS = 'tm.quests.v1';
-// Quêtes en cours fournies au départ (Reserve)
-const DEFAULT_QUESTS = ['608974d01a66564e74191fc0', '6089732b59b92115597ad789', '6089736efa70fc097863b8f6',
+// Preloaded active quests (Reserve, then Streets). Each id is added once,
+// so a quest the user removed is not added back on the next update.
+const RESERVE_QUESTS = ['608974d01a66564e74191fc0', '6089732b59b92115597ad789', '6089736efa70fc097863b8f6',
   '5ede55112c95834b583f052a', '60896bca6ee58f38c417d4f2', '60896888e4a85c72ef3fa300'];
-let qstate = load(LS_QUESTS, null) || { active: DEFAULT_QUESTS.slice(), done: {}, show: true };
+const DEFAULT_QUESTS = RESERVE_QUESTS.concat(['639135534b15ca31f76bc317', '639282134ed9512be67647ed',
+  '64f3176921045e77405d63b5', '639135e0fa894f0a866afde6', '64e7b971f9d6fa49d6769b44']);
+let qstate = load(LS_QUESTS, null) || { active: [], done: {}, show: true, seeded: [] };
+if (!qstate.seeded) qstate.seeded = RESERVE_QUESTS.slice(); // saved before seeding existed
+for (const id of DEFAULT_QUESTS) if (!qstate.seeded.includes(id)) {
+  qstate.seeded.push(id);
+  if (!qstate.active.includes(id)) qstate.active.push(id);
+}
 const saveQ = () => localStorage.setItem(LS_QUESTS, JSON.stringify(qstate));
 let QUESTS = [], QBYID = {};
 fetch('quests.json').then(r => r.json()).then(d => {
