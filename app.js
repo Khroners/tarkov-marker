@@ -42,14 +42,21 @@ const LS_QUESTS = 'tm.quests.v1';
 // so a quest the user removed is not added back on the next update.
 const RESERVE_QUESTS = ['608974d01a66564e74191fc0', '6089732b59b92115597ad789', '6089736efa70fc097863b8f6',
   '5ede55112c95834b583f052a', '60896bca6ee58f38c417d4f2', '60896888e4a85c72ef3fa300'];
-const DEFAULT_QUESTS = RESERVE_QUESTS.concat(['639135534b15ca31f76bc317', '639282134ed9512be67647ed',
-  '64f3176921045e77405d63b5', '639135e0fa894f0a866afde6', '64e7b971f9d6fa49d6769b44',
+const DEFAULT_QUESTS = RESERVE_QUESTS.concat(['639135534b15ca31f76bc317', '64e7b971f9d6fa49d6769b44',
   '64f731ab83cfca080a361e42']);
-let qstate = load(LS_QUESTS, null) || { active: [], done: {}, show: true, seeded: [] };
+// Preloaded once, then finished: removed once (Road Closed, Paramedic, Urban Medicine).
+const RETIRED_QUESTS = ['639282134ed9512be67647ed', '64f3176921045e77405d63b5', '639135e0fa894f0a866afde6'];
+let qstate = load(LS_QUESTS, null) || { active: [], done: {}, show: true, seeded: [], retired: [] };
 if (!qstate.seeded) qstate.seeded = RESERVE_QUESTS.slice(); // saved before seeding existed
+if (!qstate.retired) qstate.retired = [];
 for (const id of DEFAULT_QUESTS) if (!qstate.seeded.includes(id)) {
   qstate.seeded.push(id);
   if (!qstate.active.includes(id)) qstate.active.push(id);
+}
+for (const id of RETIRED_QUESTS) if (!qstate.retired.includes(id)) {
+  qstate.retired.push(id);
+  qstate.seeded.push(id); // never preload it again
+  qstate.active = qstate.active.filter(x => x !== id);
 }
 const saveQ = () => localStorage.setItem(LS_QUESTS, JSON.stringify(qstate));
 let QUESTS = [], QBYID = {};
