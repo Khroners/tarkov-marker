@@ -33,7 +33,9 @@ const LS_SETTINGS = 'tm.settings.v1';
 let markers = load(LS_MARKERS, {});        // { mapId: [ {id,x,y,type,label,note,done} ] }
 const LS_INK = 'tm.ink.v1';
 let settings = load(LS_SETTINGS, {});
-settings = { route: false, hideDone: false, mode: 'draw', color: '#ff4d4d', extracts: false, ...settings };
+settings = { route: false, hideDone: false, mode: 'draw', color: '#ff4d4d', extracts: false, places: false, ...settings };
+let PLACES = {};               // place names (labels.json, tarkov.dev map labels)
+fetch('labels.json').then(r => r.json()).then(d => { PLACES = d.maps || {}; if (cur) renderMarkers(); }).catch(() => {});
 let EXTRACTS = {};             // positions des extractions PMC (fichier extracts.json, données tarkov.dev)
 fetch('extracts.json').then(r => r.json()).then(d => { EXTRACTS = d.maps || {}; if (cur) renderMarkers(); syncToolbar(); }).catch(() => {});
 /* Quêtes : données tarkov.dev (quests.json) + état local */
@@ -504,6 +506,14 @@ function renderMarkers() {
     if (!k.done) pts.push(`${k.x * W},${k.y * H}`);
   });
   $('#route').innerHTML = settings.route && pts.length > 1 ? `<polyline points="${pts.join(' ')}"/>` : '';
+  if (settings.places && !curCustom) for (const l of PLACES[cur.id] || []) {
+    const el = document.createElement('div');
+    el.className = 'place';
+    el.style.left = (l.u * W) + 'px'; el.style.top = (l.v * H) + 'px';
+    el.style.transform = `scale(${inv})`;
+    el.innerHTML = `<span style="${l.r ? `transform:translate(-50%,-50%) rotate(${l.r}deg);` : ''}${l.s ? `font-size:${13 * l.s / 100}px` : ''}">${esc(l.n)}</span>`;
+    box.appendChild(el);
+  }
   if (settings.extracts && !curCustom) for (const e of EXTRACTS[cur.id] || []) {
     const el = document.createElement('div');
     el.className = 'exfil' + (e.f === 'shared' ? ' shared' : '');
@@ -621,6 +631,7 @@ function syncToolbar() {
   document.querySelectorAll('.toolbar [data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === settings.mode));
   $('#btnColor .sw').style.background = settings.color;
   $('#btnExtracts').classList.toggle('active', settings.extracts);
+  $('#btnPlaces').classList.toggle('active', settings.places);
   vp.dataset.mode = settings.mode;
 }
 document.querySelectorAll('.toolbar [data-mode]').forEach(b => b.onclick = () => {
@@ -637,6 +648,12 @@ $('#btnExtracts').onclick = () => {
   if (curCustom) toast('Extracts unavailable with an imported image');
   else if (!(EXTRACTS[cur.id] || []).length) toast('No extract data for this map');
   else toast(`${EXTRACTS[cur.id].length} PMC extracts shown`);
+};
+$('#btnPlaces').onclick = () => {
+  settings.places = !settings.places; saveSettings(); syncToolbar(); renderMarkers();
+  if (!settings.places) return;
+  if (curCustom) toast('Place names unavailable with an imported image');
+  else if (!(PLACES[cur.id] || []).length) toast('No place names for this map');
 };
 $('#btnFit').onclick = () => W && fit();
 $('#btnList').onclick = () => $('#panel').classList.toggle('open');

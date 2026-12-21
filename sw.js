@@ -1,7 +1,7 @@
 // Met en cache l'application pour qu'elle marche hors ligne.
 // Les images des cartes sont gardées à part, dans IndexedDB.
-const CACHE = 'tarkov-marker-v11';
-const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'manifest.json', 'extracts.json', 'quests.json', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'tarkov-marker-v12';
+const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'manifest.json', 'extracts.json', 'labels.json', 'quests.json', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
